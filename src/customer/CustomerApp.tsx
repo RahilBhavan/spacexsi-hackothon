@@ -1,10 +1,32 @@
 // design-owner: client:Firebreak because fictional prototype product identity; rules in docs/DESIGN.md.
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { api, clientKey } from "../api";
 import { useAction, usePoll } from "../hooks";
 import {
-  BotTag, CUSTOMER_BOOKING_RAIL, CUSTOMER_RESPONSE_RAIL, IncidentPill, RequestPill, RunRail, SignedOut, StatusSteps, Toast, TopBar, fmtClock, fmtWindow, useFlash,
+  BotTag, CUSTOMER_BOOKING_RAIL, CUSTOMER_RESPONSE_RAIL, IncidentPill, RequestPill, RunRail, SignedOut, Sim, StatusSteps, Toast, TopBar, fmtClock, fmtWindow, useFlash,
 } from "../components/ui";
+import "./customer.css";
+
+type CoverageSummary = { ref: string; status: string; starts_at: string; ends_at: string; site: { name: string } };
+type IncidentSummary = {
+  ref: string;
+  status: string;
+  status_label: string;
+  location: string | null;
+  unit: string | null;
+  automation: { status: string; overdue: boolean } | null;
+  automation_pending: boolean;
+};
+
+function responseSummary(incident: IncidentSummary) {
+  if (incident.unit) return incident.unit;
+  if (incident.status === "needs_review") return "A dispatcher is reviewing this report";
+  if (incident.status === "cleared") return "Report closed";
+  if (incident.automation?.status === "failed" || incident.automation?.overdue) {
+    return "Dispatch automation needs a retry";
+  }
+  return incident.automation_pending ? "Awaiting engine assignment" : "No engine assigned";
+}
 
 const toLocalInput = (iso: string) => {
   const d = new Date(iso);
@@ -16,14 +38,23 @@ export function CustomerApp() {
   const me = usePoll<any>("/api/customer/me", 60000);
   const ov = usePoll<any>("/api/customer/overview", 1500);
   const flash = useFlash();
+  const coverageStatus = useRef<HTMLHeadingElement>(null);
+  const responseStatus = useRef<HTMLHeadingElement>(null);
+  const showStatus = async (heading: HTMLHeadingElement | null) => {
+    await ov.refresh();
+    heading?.focus();
+  };
   if (me.error) return <SignedOut error={me.error} />;
   if (!me.data || !ov.data) return <div className="page muted">Loading your sites…</div>;
   const site = me.data.sites[0];
   const confirmed = ov.data.requests.filter((r: any) => r.status === "confirmed" && Date.parse(r.ends_at) > Date.now());
+  const latestCoverage: CoverageSummary | undefined = ov.data.requests[0];
+  const latestIncident: IncidentSummary | undefined =
+    ov.data.incidents.find((incident: IncidentSummary) => incident.status !== "cleared") ?? ov.data.incidents[0];
   return (
     <>
       <TopBar area="Site portal" user={me.data.user} />
-      <main className="page">
+      <main className="page customer-page">
         <div className="page-head">
           <div>
             <h1>{site.name}</h1>
@@ -35,10 +66,40 @@ export function CustomerApp() {
             Automation: <BotTag bot={me.data.bot_mode} />
           </div>
         </div>
+        <div className="panel customer-status">
+          <section aria-labelledby="coverage-status-h">
+            <h2 id="coverage-status-h" ref={coverageStatus} tabIndex={-1}>Latest coverage request</h2>
+            <div role="status">
+              {latestCoverage ? (
+                <>
+                  <RequestPill status={latestCoverage.status} />
+                  <p className="small muted">{latestCoverage.site.name} · {fmtWindow(latestCoverage.starts_at, latestCoverage.ends_at)}</p>
+                </>
+              ) : <p className="small muted">No coverage requested yet.</p>}
+            </div>
+            {latestCoverage && <a href={`#booking-${latestCoverage.ref}`}>View booking <span className="mono">{latestCoverage.ref}</span></a>}
+          </section>
+          <section aria-labelledby="response-status-h">
+            <h2 id="response-status-h" ref={responseStatus} tabIndex={-1}>Smoke response</h2>
+            <div role="status">
+              {latestIncident ? (
+                <>
+                  <div className="row customer-response">
+                    <strong>{responseSummary(latestIncident)}</strong>
+                    {latestIncident.unit && <Sim />}
+                    <IncidentPill status={latestIncident.status} label={latestIncident.status_label} />
+                  </div>
+                  <p className="small muted">{latestIncident.location ?? "Location pending"}</p>
+                </>
+              ) : <p className="small muted">No smoke reported yet.</p>}
+            </div>
+            {latestIncident && <a href={`#incident-${latestIncident.ref}`}>View report <span className="mono">{latestIncident.ref}</span></a>}
+          </section>
+        </div>
         <div className="two">
           <div className="stack">
-            <BookingForm me={me.data} coverageConfirmed={confirmed.length > 0} onDone={ov.refresh} onError={flash.setMsg} />
-            <ReportForm site={site} bookings={confirmed} onDone={ov.refresh} onError={flash.setMsg} />
+            <BookingForm me={me.data} coverageConfirmed={confirmed.length > 0} onDone={() => showStatus(coverageStatus.current)} onError={flash.setMsg} />
+            <ReportForm site={site} bookings={confirmed} coveragePending={latestCoverage?.status === "pending"} onDone={() => showStatus(responseStatus.current)} onError={flash.setMsg} />
           </div>
           <div className="stack">
             <IncidentList incidents={ov.data.incidents} site={site} onChange={ov.refresh} onError={flash.setMsg} />
@@ -124,7 +185,7 @@ function BookingForm({ me, coverageConfirmed, onDone, onError }: { me: any; cove
   );
 }
 
-function ReportForm({ site, bookings, onDone, onError }: { site: any; bookings: any[]; onDone: () => void; onError: (m: string) => void }) {
+function ReportForm({ site, bookings, coveragePending, onDone, onError }: { site: any; bookings: any[]; coveragePending: boolean; onDone: () => void; onError: (m: string) => void }) {
   const [booking, setBooking] = useState<string>("");
   const [feature, setFeature] = useState("feat_b2");
   const [desc, setDesc] = useState("Smoke coming from the roof vents. No visible flame from the yard.");
@@ -145,7 +206,9 @@ function ReportForm({ site, bookings, onDone, onError }: { site: any; bookings: 
         <h2 id="rep-h">Report an incident</h2>
       </div>
       {!bookings.length ? (
-        <div className="empty">You can report an incident once a coverage booking is confirmed. Book coverage first.</div>
+        <div className="empty">
+          You can report an incident once a coverage booking is confirmed. {coveragePending ? "Your request is pending." : "Book coverage first."}
+        </div>
       ) : (
         <form className="panel-body stack" onSubmit={submit}>
           <div className="callout ember small">
@@ -209,7 +272,7 @@ function BookingList({ requests, me, onChange, onError }: { requests: any[]; me:
       ) : (
         <ul className="list">
           {requests.map((r) => (
-            <li key={r.id} data-testid={`booking-${r.ref}`}>
+            <li key={r.id} id={`booking-${r.ref}`} tabIndex={-1} data-testid={`booking-${r.ref}`}>
               <div className="row between top">
                 <div>
                   <div className="row">
@@ -318,7 +381,7 @@ function IncidentCard({ inc, site, onChange, onError }: { inc: any; site: any; o
   };
   const run = inc.automation;
   return (
-    <li data-testid={`incident-${inc.ref}`}>
+    <li id={`incident-${inc.ref}`} tabIndex={-1} data-testid={`incident-${inc.ref}`}>
       <div className="row between top">
         <div>
           <div className="row">
