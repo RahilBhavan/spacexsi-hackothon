@@ -193,3 +193,24 @@ test("11 · role boundaries in the UI", async ({ browser }) => {
   await page.goto("/cad-sim");
   await expect(page.getByRole("heading", { name: "This area belongs to another role" })).toBeVisible();
 });
+
+test("12 · customer summary distinguishes waiting, retry, and dispatcher review", async () => {
+  await ops.goto("/ops");
+  const failResponse = ops.getByLabel("Fail the next response webhook (HTTP 503)");
+  const [flagUpdate] = await Promise.all([
+    ops.waitForResponse((response) => response.url().endsWith("/api/ops/sim/flags") && response.request().method() === "POST"),
+    failResponse.check(),
+  ]);
+  expect(flagUpdate.ok()).toBe(true);
+
+  await customer.getByLabel("Building 2").check();
+  await customer.getByRole("button", { name: "Report smoke" }).click();
+  const summary = customer.getByRole("region", { name: "Smoke response" });
+  await expect(summary).toContainText("Awaiting engine assignment");
+  await expect(summary).toContainText("Dispatch automation needs a retry");
+
+  const incident = customer.getByTestId("incident-PFP-0002");
+  await incident.getByRole("button", { name: "Retry automation" }).click();
+  // Engine 2 is still assigned to the first incident, and Engine 1 is busy.
+  await expect(summary).toContainText("A dispatcher is reviewing this report");
+});

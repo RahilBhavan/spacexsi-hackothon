@@ -8,7 +8,25 @@ import {
 import "./customer.css";
 
 type CoverageSummary = { ref: string; status: string; starts_at: string; ends_at: string; site: { name: string } };
-type IncidentSummary = { ref: string; status: string; status_label: string; location: string | null; unit: string | null };
+type IncidentSummary = {
+  ref: string;
+  status: string;
+  status_label: string;
+  location: string | null;
+  unit: string | null;
+  automation: { status: string; overdue: boolean } | null;
+  automation_pending: boolean;
+};
+
+function responseSummary(incident: IncidentSummary) {
+  if (incident.unit) return incident.unit;
+  if (incident.status === "needs_review") return "A dispatcher is reviewing this report";
+  if (incident.status === "cleared") return "Report closed";
+  if (incident.automation?.status === "failed" || incident.automation?.overdue) {
+    return "Dispatch automation needs a retry";
+  }
+  return incident.automation_pending ? "Awaiting engine assignment" : "No engine assigned";
+}
 
 const toLocalInput = (iso: string) => {
   const d = new Date(iso);
@@ -67,7 +85,7 @@ export function CustomerApp() {
               {latestIncident ? (
                 <>
                   <div className="row customer-response">
-                    <strong>{latestIncident.unit ?? "Awaiting engine assignment"}</strong>
+                    <strong>{responseSummary(latestIncident)}</strong>
                     {latestIncident.unit && <Sim />}
                     <IncidentPill status={latestIncident.status} label={latestIncident.status_label} />
                   </div>
