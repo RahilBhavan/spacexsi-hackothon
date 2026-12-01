@@ -1,3 +1,4 @@
+import { useId } from "react";
 // design-owner: client:Firebreak because fictional prototype product identity; rules in docs/DESIGN.md.
 type LatLng = [number, number];
 interface Bbox {
@@ -33,7 +34,7 @@ function projector(b: Bbox, width: number) {
   return { p, height };
 }
 
-const unitColor = (u: MapUnit, focus?: string | null) => (u.stale ? "#8a8e95" : u.id === focus || ["assigned", "en_route", "on_scene"].includes(u.status) ? "#c2410c" : u.status === "busy" ? "#b42318" : "#17191e");
+const unitColor = (u: MapUnit, focus?: string | null) => (u.stale ? "#62666c" : u.id === focus || ["assigned", "en_route", "on_scene"].includes(u.status) ? "#c2410c" : u.status === "busy" ? "#b42318" : "#17191e");
 
 export function SiteMap({
   geo,
@@ -54,6 +55,7 @@ export function SiteMap({
   mode?: "fleet" | "site";
   label?: string;
 }) {
+  const hatchId = useId();
   const W = 1000;
   const bbox = mode === "site" ? SITE_BBOX : geo.bbox;
   const { p, height: H } = projector(bbox, W);
@@ -73,10 +75,10 @@ export function SiteMap({
   const r = (n: number) => n;
 
   return (
-    <div className="map-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label ?? (mode === "site" ? "Fictional site plan" : "Simulated fleet map")}>
+    <div className={`map-wrap map-${mode}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role={onSelect ? "group" : "img"} aria-label={label ?? (mode === "site" ? "Fictional site plan" : "Simulated fleet map")}>
         <defs>
-          <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <pattern id={hatchId} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="8" stroke="#d9d4c8" strokeWidth="3" />
           </pattern>
         </defs>
@@ -88,20 +90,30 @@ export function SiteMap({
             <polyline points={line(rd)} fill="none" stroke="#fbfaf7" strokeWidth={9 * scale} strokeLinecap="round" strokeLinejoin="round" />
           </g>
         ))}
-        {fence && <polygon points={line(fence as LatLng[])} fill="url(#hatch)" stroke="#9a9488" strokeDasharray="6 4" strokeWidth={1.5} opacity={0.9} />}
+        {fence && <polygon points={line(fence as LatLng[])} fill={`url(#${hatchId})`} stroke="#9a9488" strokeDasharray="6 4" strokeWidth={1.5} opacity={0.9} />}
         {buildings.map((b) => {
           const [x, y] = p(b.lat, b.lng);
           const w = r(mode === "site" ? 170 : 30);
           const h = r(mode === "site" ? 100 : 20);
           const hl = b.id === highlightFeature;
+          const left = x - w / 2;
+          const right = x + w / 2;
+          const top = y - h / 2;
+          const bottom = y + h / 2;
           return (
             <g key={b.id} data-feature={b.id}>
+              {mode === "site" && (
+                <g aria-hidden="true" strokeLinejoin="round">
+                  <path d={`M ${left} ${bottom} H ${right} L ${right + 12} ${bottom + 11} H ${left + 12} Z`} fill={hl ? "#e1b39c" : "#bfb9ac"} />
+                  <path d={`M ${right} ${top} l 12 11 V ${bottom + 11} L ${right} ${bottom} Z`} fill={hl ? "#bd7959" : "#a5a094"} />
+                </g>
+              )}
               <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={3} fill={hl ? "#fdeee6" : "#f7f5f0"} stroke={hl ? "#c2410c" : "#5d626b"} strokeWidth={hl ? 3 : 1.5} />
-              <text x={x} y={y + (mode === "site" ? 6 : 4)} textAnchor="middle" fontSize={mode === "site" ? 22 : 11} fontWeight={650} fill={hl ? "#9a3412" : "#17191e"}>
+              <text className="map-building-text" x={x} y={y + (mode === "site" ? 6 : 4)} textAnchor="middle" fontSize={mode === "site" ? 22 : 11} fontWeight={650} fill={hl ? "#9a3412" : "#17191e"}>
                 {mode === "site" ? b.label : b.label.replace("Building ", "B")}
               </text>
               {hl && mode === "site" && (
-                <text x={x} y={y + h / 2 + 22} textAnchor="middle" fontSize={16} fontWeight={700} fill="#c2410c">
+                <text className="map-reported-text" x={x} y={y + h / 2 + 34} textAnchor="middle" fontSize={17} fontWeight={700} fill="#9a3412">
                   ● reported location
                 </text>
               )}
@@ -114,7 +126,7 @@ export function SiteMap({
           return (
             <g key={a.id} data-feature={a.id}>
               <polygon points={`${x},${y - s} ${x + s},${y} ${x},${y + s} ${x - s},${y}`} fill={a.id === highlightFeature ? "#c2410c" : "#1d4e89"} />
-              <text x={x + s + 6} y={y + 5} fontSize={mode === "site" ? 18 : 11} fontWeight={650} fill="#1d4e89">
+              <text className="map-access-text" x={x + s + 6} y={y + 5} fontSize={mode === "site" ? 18 : 11} fontWeight={650} fill="#1d4e89">
                 {a.label} · access
               </text>
             </g>
@@ -161,21 +173,27 @@ export function SiteMap({
           return (
             <g
               key={u.id}
-              className="unit-marker"
+              className={onSelect ? "unit-marker selectable" : "unit-marker"}
               data-unit={u.id}
               transform={`translate(${x.toFixed(1)},${y.toFixed(1)})`}
               onClick={() => onSelect?.(u.id)}
               role={onSelect ? "button" : undefined}
               tabIndex={onSelect ? 0 : undefined}
               aria-label={`${u.name}${u.stale ? " (stale telemetry)" : ""}`}
-              onKeyDown={(e) => e.key === "Enter" && onSelect?.(u.id)}
+              aria-pressed={onSelect ? isSel : undefined}
+              onKeyDown={(e) => {
+                if (onSelect && (e.key === "Enter" || e.key === " ")) {
+                  e.preventDefault();
+                  onSelect(u.id);
+                }
+              }}
             >
               {isSel && <circle r={21} fill="none" stroke={color} strokeWidth={2} opacity={0.5} />}
               <circle r={14} fill={u.stale ? "#fff" : color} stroke={color} strokeWidth={2} strokeDasharray={u.stale ? "3 3" : undefined} />
               <text y={4} textAnchor="middle" fontSize={11} fontWeight={750} fill={u.stale ? color : "#fff"}>
                 {short}
               </text>
-              <text y={-20} textAnchor="middle" fontSize={11} fontWeight={650} fill={color}>
+              <text y={-20} textAnchor="middle" fontSize={11} fontWeight={650} fill={color === "#c2410c" ? "#9a3412" : color}>
                 {u.stale ? `${u.name} · stale` : u.name}
               </text>
             </g>
@@ -199,7 +217,7 @@ export function SiteMap({
           Available
         </span>
         <span>
-          <i style={{ background: "#fff", border: "1.5px dashed #8a8e95" }} />
+          <i style={{ background: "#fff", border: "1.5px dashed #62666c" }} />
           Stale fix
         </span>
         <span className="muted">Fictional coordinates</span>

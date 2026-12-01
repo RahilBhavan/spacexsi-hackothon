@@ -14,11 +14,11 @@ export function OpsBoard({ board, refresh, onError }: { board: any; refresh: () 
       return r;
     });
   return (
-    <main className="page">
+    <main className="page operations-page">
       <div className="page-head">
         <div>
           <h1>Operations board</h1>
-          <p>Shifts, apparatus, incidents and automation runs. Updates every 1.5 s.</p>
+          <p>Incidents, apparatus, coverage and automation.</p>
         </div>
         <div className="row small muted">
           Bot: <BotTag bot={board.bot_mode} />
@@ -54,6 +54,75 @@ export function OpsBoard({ board, refresh, onError }: { board: any; refresh: () 
       )}
 
       <div className="board">
+        <div className="col">
+          <section className="panel incident-lane" aria-labelledby="in-h">
+            <div className="panel-head">
+              <h2 id="in-h">Incidents</h2>
+              <span className="count">{board.incidents.length}</span>
+            </div>
+            {!board.incidents.length ? (
+              <div className="empty">No incidents. Reports from covered sites appear here.</div>
+            ) : (
+              <ul className="list">
+                {board.incidents.map((i: any) => (
+                  <li key={i.id} data-testid={`ops-incident-${i.ref}`} className={i.ack_pending ? "incident-awaiting" : undefined}>
+                    <div className="row wrap between">
+                      <Link to={`/ops/incidents/${i.id}`} className="row" style={{ textDecoration: "none" }}>
+                        <span className="mono">{i.ref}</span>
+                        <b>{i.location}</b>
+                      </Link>
+                      <IncidentPill status={i.status} label={i.status_label} />
+                    </div>
+                    <div className="small muted">
+                      {i.customer} · {i.unit ? i.unit.name : "unassigned"} · rev {i.current_revision}
+                      {i.ack_pending ? <b style={{ color: "var(--ember-ink)" }}> · rev {i.current_revision} pending ack</b> : i.current_revision ? " · acknowledged" : ""}
+                    </div>
+                    <div className="row wrap small" style={{ marginTop: 8 }}>
+                      CAD:{" "}
+                      {i.cad ? (
+                        <>
+                          <span className="tag">{i.cad.external_id ?? "not linked"}</span>
+                          <Pill tone={i.cad.state === "synced" ? "ok" : i.cad.state === "failed" ? "fail" : "pending"}>{i.cad.state === "synced" ? `synced rev ${i.cad.synced_revision}` : i.cad.state === "failed" ? "sync failed" : "sync pending"}</Pill>
+                        </>
+                      ) : (
+                        <span className="muted">no record yet</span>
+                      )}
+                    </div>
+                    <div style={{ marginTop: 8 }}>
+                      <Link className="btn small" to={`/ops/incidents/${i.id}`}>
+                        Open incident
+                      </Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="panel" aria-labelledby="rqs-h">
+            <div className="panel-head">
+              <h2 id="rqs-h">Booking requests</h2>
+              <span className="count">{board.requests.length} open</span>
+            </div>
+            {!board.requests.length ? (
+              <div className="empty">No open or exception requests.</div>
+            ) : (
+              <ul className="list">
+                {board.requests.map((r: any) => (
+                  <li key={r.id}>
+                    <div className="row between">
+                      <span>
+                        <span className="mono">{r.ref}</span> {r.service}
+                      </span>
+                      <RequestPill status={r.status} />
+                    </div>
+                    <div className="small muted">{r.site} · {fmtWindow(r.starts_at, r.ends_at)}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
         <div className="col">
           <section className="panel" aria-labelledby="sh-h">
             <div className="panel-head">
@@ -108,75 +177,6 @@ export function OpsBoard({ board, refresh, onError }: { board: any; refresh: () 
         </div>
 
         <div className="col">
-          <section className="panel" aria-labelledby="in-h">
-            <div className="panel-head">
-              <h2 id="in-h">Incidents</h2>
-              <span className="count">{board.incidents.length}</span>
-            </div>
-            {!board.incidents.length ? (
-              <div className="empty">No incidents. Reports from covered sites appear here.</div>
-            ) : (
-              <ul className="list">
-                {board.incidents.map((i: any) => (
-                  <li key={i.id} data-testid={`ops-incident-${i.ref}`}>
-                    <div className="row between">
-                      <Link to={`/ops/incidents/${i.id}`} className="row" style={{ textDecoration: "none" }}>
-                        <span className="mono">{i.ref}</span>
-                        <b>{i.location}</b>
-                      </Link>
-                      <IncidentPill status={i.status} label={i.status_label} />
-                    </div>
-                    <div className="small muted">
-                      {i.customer} · {i.unit ? i.unit.name : "unassigned"} · rev {i.current_revision}
-                      {i.ack_pending ? <b style={{ color: "var(--ember-ink)" }}> · rev {i.current_revision} pending ack</b> : i.current_revision ? " · acknowledged" : ""}
-                    </div>
-                    <div className="row small" style={{ marginTop: 4 }}>
-                      CAD:{" "}
-                      {i.cad ? (
-                        <>
-                          <span className="tag">{i.cad.external_id ?? "not linked"}</span>
-                          <Pill tone={i.cad.state === "synced" ? "ok" : i.cad.state === "failed" ? "fail" : "pending"}>{i.cad.state === "synced" ? `synced rev ${i.cad.synced_revision}` : i.cad.state === "failed" ? "sync failed" : "sync pending"}</Pill>
-                        </>
-                      ) : (
-                        <span className="muted">no record yet</span>
-                      )}
-                    </div>
-                    <div style={{ marginTop: 8 }}>
-                      <Link className="btn small" to={`/ops/incidents/${i.id}`}>
-                        Open incident
-                      </Link>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-          <section className="panel" aria-labelledby="rqs-h">
-            <div className="panel-head">
-              <h2 id="rqs-h">Booking requests</h2>
-              <span className="count">{board.requests.length} open</span>
-            </div>
-            {!board.requests.length ? (
-              <div className="empty">No open or exception requests.</div>
-            ) : (
-              <ul className="list">
-                {board.requests.map((r: any) => (
-                  <li key={r.id}>
-                    <div className="row between">
-                      <span>
-                        <span className="mono">{r.ref}</span> {r.service}
-                      </span>
-                      <RequestPill status={r.status} />
-                    </div>
-                    <div className="small muted">{r.site} · {fmtWindow(r.starts_at, r.ends_at)}</div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-
-        <div className="col">
           <section className="panel" aria-labelledby="run-h">
             <div className="panel-head">
               <h2 id="run-h">Workflow runs</h2>
@@ -188,8 +188,8 @@ export function OpsBoard({ board, refresh, onError }: { board: any; refresh: () 
               <ul className="list">
                 {board.runs.map((r: any) => (
                   <li key={r.id} data-testid={`run-${r.id}`}>
-                    <div className="row between">
-                      <span className="row">
+                    <div className="row wrap between">
+                      <span className="row wrap">
                         <b>{r.kind === "booking" ? "Book coverage" : "Dispatch / revise"}</b>
                         <span className="mono small">{r.subject_ref}</span>
                       </span>

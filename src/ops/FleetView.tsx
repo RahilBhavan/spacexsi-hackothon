@@ -55,15 +55,17 @@ export function FleetView({ onError }: { onError: Notify }) {
             </div>
             <ul className="list">
               {units.map((u: any) => (
-                <li key={u.id} className={`selectable${u.id === sel?.id ? " selected" : ""}`} onClick={() => setSelected(u.id)} data-testid={`fleet-${u.id}`}>
-                  <div className="row between">
-                    <b>{u.name}</b>
-                    <UnitPill status={u.status} />
-                  </div>
-                  <div className="row between small">
-                    <span className="muted">{u.incident ? u.incident.ref : u.station}</span>
-                    <Ago iso={u.latest?.recorded_at} staleAfter={stale} />
-                  </div>
+                <li key={u.id} className="fleet-unit" data-testid={`fleet-${u.id}`}>
+                  <button type="button" className="fleet-unit-button" aria-pressed={u.id === sel?.id} onClick={() => setSelected(u.id)}>
+                    <span className="row wrap between">
+                      <b>{u.name}</b>
+                      <UnitPill status={u.status} />
+                    </span>
+                    <span className="row wrap between small">
+                      <span className="muted">{u.incident ? u.incident.ref : u.station}</span>
+                      <Ago iso={u.latest?.recorded_at} staleAfter={stale} />
+                    </span>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -98,7 +100,7 @@ export function FleetView({ onError }: { onError: Notify }) {
                   <dd>{sel.replay ? `${sel.replay.state} · ${sel.replay.index}/${sel.replay.total}` : "none"}</dd>
                 </dl>
                 {sel.replay && sel.replay.state !== "done" && (
-                  <div className="row">
+                  <div className="row wrap">
                     {sel.replay.state === "playing" ? (
                       <button className="btn small" disabled={!!act.busy} onClick={() => act.run("pause", () => api.post(`/api/ops/telemetry/${sel.id}/pause`)).then(fleet.refresh)}>
                         Pause replay
@@ -153,7 +155,7 @@ export function FleetView({ onError }: { onError: Notify }) {
                 }}
               >
                 <textarea className="input mono small" rows={5} placeholder='[{"lat":40.02,"lng":-75.01,"recorded_at":"2026-11-30T22:00:00Z"}]' value={upload} onChange={(e) => setUpload(e.target.value)} aria-label="Samples JSON" />
-                <div className="row">
+                <div className="row wrap">
                   <button type="button" className="btn small ghost" onClick={() => setUpload(sampleTemplate())}>
                     Fill example samples
                   </button>

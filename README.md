@@ -38,6 +38,14 @@ Reset the demo fixture: `npm run seed`, or **Reset demo data** in the ops board'
 8. **CAD simulator**: the same external ID now shows rev 2. Crew acknowledges revision 2. In the CAD simulator, select **Unit on scene**. The ops timeline shows *Engine 2 on scene (from CAD)*, and both apps show on scene.
 9. Failure paths, all in the UI: *Fail the next booking webhook*, then **Retry automation**. **Replay callback** returns *ignored*. **Send delayed callback** returns HTTP 409. The CAD simulator's outage toggle produces *CAD didn't accept the update*, then **Retry CAD sync** recovers it.
 
+## Build together in Grok Build
+
+Create a Project from **Agents Window → Projects → New Project**, select this GitHub repository, and invite teammates from the Project's **Invite** menu. Each teammate needs repository access and a seat on the same Grok Build team. Everyone gets their own coordinator chat and uses the shared task board. Teammates can ask their agents to open pull requests from their own branches through the UI.
+
+Split the first round by workflow: customer experience (`src/customer/`), dispatcher experience (`src/ops/OpsBoard.tsx`, `src/ops/IncidentDetail.tsx`, `src/ops/FleetView.tsx`), and crew experience (`src/ops/CrewView.tsx`). Coordinate shared styles and components on the task board before editing them. Review each pull request and run `npm run check` on the integrated build.
+
+For a shared demo, open one running instance and select **Copy demo link** on its landing page. The link uses that instance's address, so everyone needs access to the same instance. Ask each teammate to choose a different role and follow the demo order above.
+
 ## Use real Grok Bot routines
 
 1. Deploy the app to an HTTPS URL that Grok Bot can reach. The app is one Node process. Persistent disk is required for `DATA_DIR`.

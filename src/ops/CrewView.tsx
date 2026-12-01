@@ -23,7 +23,7 @@ export function CrewView() {
       <main className="crew stack">
         <div className="row between">
           <div>
-            <h1 style={{ fontSize: 20 }}>{unit?.name}</h1>
+            <h1 className="crew-unit-title">{unit?.name}</h1>
             <div className="small muted">
               {unit?.station} · <Sim />
             </div>
@@ -38,22 +38,20 @@ export function CrewView() {
           </div>
         ) : (
           <>
-            <div className={`crew-banner${pending ? "" : " ok"}`} data-testid="crew-banner">
+            <div className={`crew-banner${pending ? "" : " ok"}`} data-testid="crew-banner" role="status">
               <div className="row between">
                 <span className="mono">{inc.ref}</span>
                 <span className="mono">rev {inc.current_revision}</span>
               </div>
-              <h2 style={{ marginTop: 6 }}>
-                {inc.nature} · {inc.location}
-              </h2>
-              <p>{inc.site.name}</p>
+              <h2>{inc.location}</h2>
+              <p>{inc.nature} · {inc.site.name}</p>
               <p style={{ marginTop: 8, fontWeight: 650 }}>
                 {pending ? (inc.acked_revision ? `Revision ${inc.current_revision} published — you acknowledged revision ${inc.acked_revision} only` : `Revision ${inc.current_revision} needs your acknowledgment`) : `Revision ${inc.current_revision} acknowledged`}
               </p>
             </div>
 
             {latest?.changed_fields.length > 0 && (
-              <div className="callout ember" data-testid="crew-changes">
+              <div key={`${inc.id}:${latest.revision}`} className="callout ember revision-change" data-testid="crew-changes">
                 <div className="grow">
                   <b>What changed in revision {latest.revision}</b>
                   {latest.changed_fields.map((c: any) => (
@@ -66,7 +64,7 @@ export function CrewView() {
             )}
 
             {pending ? (
-              <button className="btn big primary" disabled={!!act.busy} onClick={() => post("ack", `/api/ops/crew/incidents/${inc.id}/ack`, { revision: inc.current_revision })}>
+              <button className="btn big primary acknowledge" disabled={!!act.busy} onClick={() => post("ack", `/api/ops/crew/incidents/${inc.id}/ack`, { revision: inc.current_revision })}>
                 {act.busy === "ack" ? "Acknowledging…" : `Acknowledge revision ${inc.current_revision}`}
               </button>
             ) : null}
