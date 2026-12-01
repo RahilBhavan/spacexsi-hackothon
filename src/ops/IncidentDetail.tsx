@@ -1,11 +1,12 @@
 // design-owner: client:Firebreak because fictional prototype product identity; rules in docs/DESIGN.md.
 import type { Notify } from "./OpsApp";
+import { DispatchSummary } from "./OpsBoard";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { useAction, usePoll } from "../hooks";
 import { SiteMap } from "../components/SiteMap";
-import { BotTag, FactList, IncidentPill, Pill, RevisionTrack, RunPill, RunRail, Sim, StatusSteps, Timeline, fmtClock } from "../components/ui";
+import { BotTag, FactList, IncidentPill, Pill, RevisionTrack, RunPill, RunRail, Sim, StatusSteps, Timeline, UnitPill, fmtClock } from "../components/ui";
 
 export function IncidentDetail({ onError }: { onError: Notify }) {
   const { id } = useParams();
@@ -55,9 +56,10 @@ export function IncidentDetail({ onError }: { onError: Notify }) {
           <section className="panel" aria-labelledby="as-h">
             <div className="panel-head">
               <h2 id="as-h">Assignment</h2>
-              {inc.unit ? <Pill tone="ember">{inc.unit.name} · {inc.unit.status.replace("_", " ")}</Pill> : <Pill tone="pending">Unassigned</Pill>}
+              {inc.unit && <UnitPill status={inc.unit.status} />}
             </div>
             <div className="panel-body stack">
+              <DispatchSummary incident={inc} />
               {assignRun ? (
                 <>
                   <div className="small muted row">
