@@ -100,3 +100,11 @@ grok
 For local development, the default fixture bot uses synthetic data and needs no
 routine credentials. Run `npm run dev` to start the app and `npm run check` to
 verify both workflows. Keep Grok Bot webhook keys in the deployment environment.
+
+### Teammate setup prompt
+
+After accepting the GitHub and Grok Build Project invitations, paste this into your Firebreak coordinator chat:
+
+> You are joining Firebreak in the `RahilBhavan/spacexsi-hackothon` GitHub repository. Open the project task board, pick one unclaimed task, and confirm its scope. Use a separate branch from `main`. Read `docs/DESIGN.md`, preserve the simulation and role boundaries, and coordinate shared component edits on the board. Run `npm run check`. Open a draft pull request with the result, verification, and screenshots for UI changes, then send Rahil the PR link. Rahil reviews and merges changes through GitHub. Leave the PR open for him, and use an isolated preview for proposed work.
+
+Use the published team demo for approved changes and the pull request preview for changes under review. Keep tests and previews on synthetic fixtures.
