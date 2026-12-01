@@ -1,0 +1,65 @@
+.customer-status {
+  display: grid;
+  grid-template-columns: minmax(0, 0.83fr) minmax(0, 1.17fr);
+  margin-bottom: var(--space-4);
+}
+
+.customer-status section {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.customer-status section + section {
+  border-inline-start: 1px solid var(--line);
+}
+
+.customer-status h2 {
+  font-size: 15px;
+}
+
+.customer-status [role="status"] p:not(:first-child) {
+  margin-top: 4px;
+}
+
+.customer-response {
+  flex-wrap: wrap;
+}
+
+.customer-response strong {
+  font-size: 18px;
+}
+
+.customer-status a {
+  width: fit-content;
+  color: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.customer-page [id^="booking-"],
+.customer-page [id^="incident-"],
+.customer-status h2 {
+  scroll-margin-top: 8rem;
+}
+
+@media (max-width: 640px) {
+  .customer-status {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .customer-status section + section {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .customer-status a {
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+    min-height: 44px;
+  }
+}
