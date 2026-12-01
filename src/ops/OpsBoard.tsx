@@ -6,6 +6,42 @@ import { api } from "../api";
 import { useAction } from "../hooks";
 import { Ago, BotTag, IncidentPill, Pill, RequestPill, RunPill, RunRail, Sim, UnitPill, fmtClock, fmtWindow } from "../components/ui";
 
+type IncidentDispatchState = {
+  unit: { name: string } | null;
+  current_revision: number;
+  ack_pending: boolean;
+  cad: { state: "pending" | "failed" | "synced"; synced_revision: number | null } | null;
+};
+
+export function DispatchSummary({ incident }: { incident: IncidentDispatchState }) {
+  const { unit, current_revision: revision, ack_pending: ackPending, cad } = incident;
+
+  return (
+    <dl className="kv">
+      <dt>Assigned unit</dt>
+      <dd><b>{unit?.name ?? "Unassigned"}</b></dd>
+      <dt>Current brief</dt>
+      <dd>{revision > 0 ? <b className="mono">Revision {revision}</b> : "Not published"}</dd>
+      <dt>Crew</dt>
+      <dd>
+        {revision === 0 ? "Awaiting brief" : (
+          <Pill tone={ackPending ? "ember" : "ok"}>
+            {ackPending ? "Acknowledgment pending" : "Acknowledged"}
+          </Pill>
+        )}
+      </dd>
+      <dt>CAD</dt>
+      <dd>
+        {cad ? (
+          <Pill tone={cad.state === "synced" ? "ok" : cad.state === "failed" ? "fail" : "pending"}>
+            {cad.state === "synced" ? `Revision ${cad.synced_revision} synced` : cad.state === "failed" ? "Sync failed" : "Sync pending"}
+          </Pill>
+        ) : "No record yet"}
+      </dd>
+    </dl>
+  );
+}
+
 export function OpsBoard({ board, refresh, onError }: { board: any; refresh: () => void; onError: Notify }) {
   const act = useAction(onError);
   const run = (key: string, fn: () => Promise<unknown>) =>
@@ -67,26 +103,15 @@ export function OpsBoard({ board, refresh, onError }: { board: any; refresh: () 
                 {board.incidents.map((i: any) => (
                   <li key={i.id} data-testid={`ops-incident-${i.ref}`} className={i.ack_pending ? "incident-awaiting" : undefined}>
                     <div className="row wrap between">
-                      <Link to={`/ops/incidents/${i.id}`} className="row" style={{ textDecoration: "none" }}>
+                      <Link to={`/ops/incidents/${i.id}`} className="row wrap" style={{ textDecoration: "none" }}>
                         <span className="mono">{i.ref}</span>
                         <b>{i.location}</b>
                       </Link>
                       <IncidentPill status={i.status} label={i.status_label} />
                     </div>
-                    <div className="small muted">
-                      {i.customer} · {i.unit ? i.unit.name : "unassigned"} · rev {i.current_revision}
-                      {i.ack_pending ? <b style={{ color: "var(--ember-ink)" }}> · rev {i.current_revision} pending ack</b> : i.current_revision ? " · acknowledged" : ""}
-                    </div>
-                    <div className="row wrap small" style={{ marginTop: 8 }}>
-                      CAD:{" "}
-                      {i.cad ? (
-                        <>
-                          <span className="tag">{i.cad.external_id ?? "not linked"}</span>
-                          <Pill tone={i.cad.state === "synced" ? "ok" : i.cad.state === "failed" ? "fail" : "pending"}>{i.cad.state === "synced" ? `synced rev ${i.cad.synced_revision}` : i.cad.state === "failed" ? "sync failed" : "sync pending"}</Pill>
-                        </>
-                      ) : (
-                        <span className="muted">no record yet</span>
-                      )}
+                    <div className="small muted">{i.nature} · {i.customer}</div>
+                    <div style={{ marginBlock: "var(--space-3)" }}>
+                      <DispatchSummary incident={i} />
                     </div>
                     <div style={{ marginTop: 8 }}>
                       <Link className="btn small" to={`/ops/incidents/${i.id}`}>
