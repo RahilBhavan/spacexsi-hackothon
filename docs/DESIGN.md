@@ -1,29 +1,19 @@
-# Firebreak design system (prototype)
+# Firebreak design system
 
-Project-owned identity for the private fire protection prototype. It is not Rahil's personal identity (Proofline) and not a client brand. Tokens live in `src/styles.css`.
+Firebreak is a simulated private fire protection workflow. The site manager needs to see whether coverage is booked and who is responding. Dispatchers need the active incident, its assignment and any pending acknowledgment. Crews need the reported location, what changed, where the information came from and the next action.
 
-## Job of the interface
+## Visual system
 
-Two audiences read the same incident at different moments. The site manager needs a clear answer — *is coverage booked, is help coming*. The dispatcher and crew need what changed, where it came from and whether it has been acknowledged. Every screen leads with that answer and keeps provenance one glance away.
+- Use warm paper for the canvas, white for work surfaces, charcoal for navigation and ember for incident attention and the primary action. Green indicates confirmed or synced, amber indicates pending, slate blue indicates review and red indicates failure. Pair each status color with a text label.
+- Use system sans for the interface and tabular monospace for identifiers, timestamps, coordinates and revision numbers. The welcome screen uses large, tightly set type. Operational screens use common headings, panel spacing and 8–32 px spacing tokens.
+- Mark simulated apparatus, telemetry, CAD, and fixture automation with the hatched SIM tag. The CAD simulator keeps its own dark, monospace treatment.
+- The home page groups signed demo links by role. The charcoal stage displays a CSS 3D model of the fictional Northgate site, with two warehouses, Gate A and Engine 2. It is a schematic illustration. Fleet positions and trails still use the original coordinate projection. Site-plan roof and wall facets give the buildings depth while retaining their projected locations.
 
-## Identity
+## Workflows and interaction
 
-- **Canvas** warm paper `--canvas #f4f2ed`, panels white, hairlines `--line #e3dfd6`. Ink `#17191e`, muted `#5d626b`.
-- **One accent**: ember `--ember #c2410c`. Reserved for incidents, the primary action on a screen, and the assigned unit on the map. Nothing decorative uses it.
-- **Semantic roles** (text colour on a tinted ground, always paired with a word): confirmed/synced green, pending amber, needs review slate blue, failed red. Colour never carries state alone.
-- **Type**: system sans for interface (sentence case), tabular monospace for references, times, coordinates and revision numbers (`PFP-0001`, `rev 2`, `22:00`).
-- **Simulation marking**: anything simulated (apparatus, telemetry, CAD, fixture bot) carries the hatched `SIM` tag. The CAD simulator screen uses a deliberately different, monochrome "external system" treatment.
-
-## Signature treatment: the run rail
-
-Each automation run is drawn as five connected segments — *Received → Webhook accepted → Context read → Decision → Committed*. Segments fill as run events arrive (polling), with the time of each step. Failure turns the current segment red and puts the retry action directly beside it; needs-review ends the rail in slate with the reason. The same rail appears in the customer app (plain-language labels) and on the ops board, so both sides watch the same run.
-
-The second recurring element is the **revision track** on incidents: numbered revision chips with per-unit acknowledgement ticks. A newer unacknowledged revision is outlined in ember and labelled "pending ack".
-
-## Rules
-
-- Primary actions are specific verbs: "Request coverage", "Report smoke", "Send correction", "Acknowledge revision 2", "Mark en route".
-- Status and error copy says what happened and the next useful step ("Automation didn't start — webhook returned HTTP 503. Retry automation").
-- Crew view is phone-first: one column, 48 px minimum touch targets, the pending revision banner above the fold.
-- Every visible control performs its labelled action; simulation controls are grouped and labelled as simulation.
-- Motion: only the run rail fill and map marker transitions (200 ms); disabled under `prefers-reduced-motion`.
+- The dispatch board leads with incidents in desktop and mobile reading order. Pending acknowledgment gets an ember edge. The incident detail title names what was reported and where, with the reference and status immediately above it.
+- In the site portal, coverage is the first primary action. Once coverage is confirmed, the smoke-report action takes visual priority.
+- The crew view is one column with 16 px side gutters at phone widths. A 52 px acknowledgment button sits below the revision and change summary. Unit status controls have 48 px targets. Source labels accompany the brief.
+- Use specific action labels and keep keyboard focus visible. Fleet list buttons and selectable map markers support both Enter and Space and expose their selection state.
+- The run rail displays five connected, timestamped stages as data arrives. The active stage holds a steady amber fill. Failures indicate the affected stage, with the retry control beside the result.
+- Buttons give brief press feedback. State transitions are 240 ms. The crew’s revision callout enters once per revision. The landing model only turns when the rotate control is used. Reduced-motion mode shows each resulting state immediately.

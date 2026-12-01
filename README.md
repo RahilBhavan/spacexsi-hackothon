@@ -38,6 +38,14 @@ Reset the demo fixture: `npm run seed`, or **Reset demo data** in the ops board'
 8. **CAD simulator**: the same external ID now shows rev 2. Crew acknowledges revision 2. In the CAD simulator, select **Unit on scene**. The ops timeline shows *Engine 2 on scene (from CAD)*, and both apps show on scene.
 9. Failure paths, all in the UI: *Fail the next booking webhook*, then **Retry automation**. **Replay callback** returns *ignored*. **Send delayed callback** returns HTTP 409. The CAD simulator's outage toggle produces *CAD didn't accept the update*, then **Retry CAD sync** recovers it.
 
+## Build together in Grok Build
+
+Create a Project from **Agents Window → Projects → New Project**, select this GitHub repository, and invite teammates from the Project's **Invite** menu. Each teammate needs repository access and a seat on the same Grok Build team. Everyone gets their own coordinator chat and uses the shared task board. Teammates can ask their agents to open pull requests from their own branches through the UI.
+
+Split the first round by workflow: customer experience (`src/customer/`), dispatcher experience (`src/ops/OpsBoard.tsx`, `src/ops/IncidentDetail.tsx`, `src/ops/FleetView.tsx`), and crew experience (`src/ops/CrewView.tsx`). Coordinate shared styles and components on the task board before editing them. Review each pull request and run `npm run check` on the integrated build.
+
+For a shared demo, open one running instance and select **Copy demo link** on its landing page. The link uses that instance's address, so everyone needs access to the same instance. Ask each teammate to choose a different role and follow the demo order above.
+
 ## Use real Grok Bot routines
 
 1. Deploy the app to an HTTPS URL that Grok Bot can reach. The app is one Node process. Persistent disk is required for `DATA_DIR`.
@@ -92,3 +100,11 @@ grok
 For local development, the default fixture bot uses synthetic data and needs no
 routine credentials. Run `npm run dev` to start the app and `npm run check` to
 verify both workflows. Keep Grok Bot webhook keys in the deployment environment.
+
+### Teammate setup prompt
+
+After accepting the GitHub and Grok Build Project invitations, paste this into your Firebreak coordinator chat:
+
+> You are joining Firebreak in the `RahilBhavan/spacexsi-hackothon` GitHub repository. Open the project task board, pick one unclaimed task, and confirm its scope. Use a separate branch from `main`. Read `docs/DESIGN.md`, preserve the simulation and role boundaries, and coordinate shared component edits on the board. Run `npm run check`. Open a draft pull request with the result, verification, and screenshots for UI changes, then send Rahil the PR link. Rahil reviews and merges changes through GitHub. Leave the PR open for him, and use an isolated preview for proposed work.
+
+Use the published team demo for approved changes and the pull request preview for changes under review. Keep tests and previews on synthetic fixtures.

@@ -88,10 +88,11 @@ export function RunRail({ run, labels = OPS_RAIL }: { run: any; labels?: string[
           else cls = "current";
         }
         return (
-          <div key={label} className={`rail-step ${cls}`} role="listitem" aria-label={`${label}: ${cls || "waiting"}`}>
+          <div key={label} className={`rail-step ${cls}`} role="listitem" aria-current={cls === "current" ? "step" : undefined}>
             <div className="rail-bar" />
             <span className="rail-label">{label}</span>
             <span className="rail-time">{marks[i] ? fmtClock(marks[i]) : cls === "failed" ? "failed" : " "}</span>
+            {!marks[i] && cls !== "failed" && <span className="sr-only">{cls === "review" ? "Needs review" : cls === "current" ? "In progress" : "Waiting"}</span>}
           </div>
         );
       })}

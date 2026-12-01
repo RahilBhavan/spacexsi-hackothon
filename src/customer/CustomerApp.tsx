@@ -37,7 +37,7 @@ export function CustomerApp() {
         </div>
         <div className="two">
           <div className="stack">
-            <BookingForm me={me.data} onDone={ov.refresh} onError={flash.setMsg} />
+            <BookingForm me={me.data} coverageConfirmed={confirmed.length > 0} onDone={ov.refresh} onError={flash.setMsg} />
             <ReportForm site={site} bookings={confirmed} onDone={ov.refresh} onError={flash.setMsg} />
           </div>
           <div className="stack">
@@ -51,7 +51,7 @@ export function CustomerApp() {
   );
 }
 
-function BookingForm({ me, onDone, onError }: { me: any; onDone: () => void; onError: (m: string) => void }) {
+function BookingForm({ me, coverageConfirmed, onDone, onError }: { me: any; coverageConfirmed: boolean; onDone: () => void; onError: (m: string) => void }) {
   const [siteId, setSiteId] = useState(me.sites[0].id);
   const [service, setService] = useState("svc_fire_watch");
   const [start, setStart] = useState(toLocalInput(me.default_window.startsAt));
@@ -116,7 +116,7 @@ function BookingForm({ me, onDone, onError }: { me: any; onDone: () => void; onE
           <label htmlFor="notes">Access notes</label>
           <textarea id="notes" className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
-        <button className="btn primary" type="submit" disabled={act.busy === "book"}>
+        <button className={`btn ${coverageConfirmed ? "dark" : "primary"}`} type="submit" disabled={act.busy === "book"}>
           {act.busy === "book" ? "Sending request…" : "Request coverage"}
         </button>
       </form>
@@ -140,7 +140,7 @@ function ReportForm({ site, bookings, onDone, onError }: { site: any; bookings: 
     }
   };
   return (
-    <section className="panel" aria-labelledby="rep-h">
+    <section className={`panel${bookings.length ? " report-ready" : ""}`} aria-labelledby="rep-h">
       <div className="panel-head">
         <h2 id="rep-h">Report an incident</h2>
       </div>

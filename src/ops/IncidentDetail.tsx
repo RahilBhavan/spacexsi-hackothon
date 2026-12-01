@@ -28,15 +28,14 @@ export function IncidentDetail({ onError }: { onError: Notify }) {
       </p>
       <div className="page-head">
         <div>
-          <div className="row">
-            <h1 className="mono">{inc.ref}</h1>
+          <div className="row wrap incident-meta">
+            <span className="mono">{inc.ref}</span>
             <IncidentPill status={inc.status} label={inc.status_label} />
           </div>
-          <p>
-            {inc.nature} · {inc.site.name} · <b>{inc.location}</b> · {inc.customer}
-          </p>
+          <h1>{inc.nature} · {inc.location}</h1>
+          <p>{inc.site.name} · {inc.customer}</p>
         </div>
-        <div style={{ minWidth: 320 }}>
+        <div className="incident-progress">
           <StatusSteps status={inc.status} />
         </div>
       </div>
@@ -69,7 +68,7 @@ export function IncidentDetail({ onError }: { onError: Notify }) {
               ) : (
                 <p className="muted">Waiting for the dispatch routine to choose a unit.</p>
               )}
-              <div className="row between">
+              <div className="row wrap between">
                 <span className="small muted">Revisions · acknowledgements</span>
                 <RevisionTrack revisions={inc.revisions} current={inc.current_revision} acked={inc.acked_revision} />
               </div>
@@ -79,7 +78,7 @@ export function IncidentDetail({ onError }: { onError: Notify }) {
           <section className="panel" aria-labelledby="br-h">
             <div className="panel-head">
               <h2 id="br-h">Responder brief</h2>
-              <div className="row">
+              <div className="row wrap">
                 {inc.revisions.map((r: any) => (
                   <button key={r.revision} className={`btn small${r.revision === revNum ? " dark" : ""}`} onClick={() => setShownRev(r.revision)} aria-pressed={r.revision === revNum}>
                     rev {r.revision}
