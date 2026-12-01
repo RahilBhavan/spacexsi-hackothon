@@ -194,7 +194,7 @@ test("11 · role boundaries in the UI", async ({ browser }) => {
   await expect(page.getByRole("heading", { name: "This area belongs to another role" })).toBeVisible();
 });
 
-test("12 · customer summary distinguishes waiting, retry, and dispatcher review", async () => {
+test("12 · customer summary distinguishes retry and dispatcher review", async () => {
   await ops.goto("/ops");
   const failResponse = ops.getByLabel("Fail the next response webhook (HTTP 503)");
   const [flagUpdate] = await Promise.all([
@@ -206,8 +206,8 @@ test("12 · customer summary distinguishes waiting, retry, and dispatcher review
   await customer.getByLabel("Building 2").check();
   await customer.getByRole("button", { name: "Report smoke" }).click();
   const summary = customer.getByRole("region", { name: "Smoke response" });
-  await expect(summary).toContainText("Awaiting engine assignment");
   await expect(summary).toContainText("Dispatch automation needs a retry");
+  await expect(summary).not.toContainText("Awaiting engine assignment");
 
   const incident = customer.getByTestId("incident-PFP-0002");
   await incident.getByRole("button", { name: "Retry automation" }).click();
