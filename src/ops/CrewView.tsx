@@ -38,36 +38,41 @@ export function CrewView() {
           </div>
         ) : (
           <>
-            <div className={`crew-banner${pending ? "" : " ok"}`} data-testid="crew-banner" role="status">
-              <div className="row between">
-                <span className="mono">{inc.ref}</span>
-                <span className="mono">rev {inc.current_revision}</span>
+            <section className={`crew-banner stack${pending ? "" : " ok"}`} aria-label="Current incident revision">
+              <div data-testid="crew-banner" role="status">
+                <div className="row between">
+                  <span className="mono">{inc.ref}</span>
+                  <span className="mono">rev {inc.current_revision}</span>
+                </div>
+                <h2>{inc.location}</h2>
+                <p>{inc.nature} · {inc.site.name}</p>
+                <p style={{ marginTop: 8, fontWeight: 650 }}>
+                  {pending ? (inc.acked_revision ? `Revision ${inc.current_revision} published — you acknowledged revision ${inc.acked_revision} only` : `Revision ${inc.current_revision} needs your acknowledgment`) : `Revision ${inc.current_revision} acknowledged`}
+                </p>
               </div>
-              <h2>{inc.location}</h2>
-              <p>{inc.nature} · {inc.site.name}</p>
-              <p style={{ marginTop: 8, fontWeight: 650 }}>
-                {pending ? (inc.acked_revision ? `Revision ${inc.current_revision} published — you acknowledged revision ${inc.acked_revision} only` : `Revision ${inc.current_revision} needs your acknowledgment`) : `Revision ${inc.current_revision} acknowledged`}
-              </p>
-            </div>
 
-            {latest?.changed_fields.length > 0 && (
-              <div key={`${inc.id}:${latest.revision}`} className="callout ember revision-change" data-testid="crew-changes">
-                <div className="grow">
+              {latest?.changed_fields.length > 0 && (
+                <div
+                  key={`${inc.id}:${latest.revision}`}
+                  className="revision-change stack tight"
+                  data-testid="crew-changes"
+                  style={{ borderTop: "1px solid var(--line)", paddingTop: "var(--space-3)", overflowWrap: "anywhere" }}
+                >
                   <b>What changed in revision {latest.revision}</b>
                   {latest.changed_fields.map((c: any) => (
-                    <div key={c.field} className="small" style={{ marginTop: 3 }}>
+                    <div key={c.field} className="small">
                       <span style={{ textTransform: "capitalize", fontWeight: 650 }}>{c.field}:</span> <span className="from" style={{ textDecoration: "line-through", opacity: 0.7 }}>{c.from ?? "—"}</span> → <b>{c.to}</b>
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
+              )}
 
-            {pending ? (
-              <button className="btn big primary acknowledge" disabled={!!act.busy} onClick={() => post("ack", `/api/ops/crew/incidents/${inc.id}/ack`, { revision: inc.current_revision })}>
-                {act.busy === "ack" ? "Acknowledging…" : `Acknowledge revision ${inc.current_revision}`}
-              </button>
-            ) : null}
+              {pending ? (
+                <button className="btn big primary acknowledge" disabled={!!act.busy} onClick={() => post("ack", `/api/ops/crew/incidents/${inc.id}/ack`, { revision: inc.current_revision })}>
+                  {act.busy === "ack" ? "Acknowledging…" : `Acknowledge revision ${inc.current_revision}`}
+                </button>
+              ) : null}
+            </section>
 
             <div className="statusbar">
               <button className="btn big dark" disabled={!!act.busy || inc.status !== "assigned"} onClick={() => post("enroute", `/api/ops/crew/incidents/${inc.id}/status`, { status: "en_route" })}>
